@@ -81,6 +81,28 @@ end
 
 _float_if_irrational(x::Real) = x isa Irrational ? float(x) : x
 
+# `+` and `-` with Julia arrays require equal sizes, as between Julia arrays; a
+# CasADi column vector has the size of a `Vector`.
+function _same_size_dm(x::CasadiSymbolicObject, y::AbstractVecOrMat{<:Real})
+    size(x) == (size(y, 1), size(y, 2)) || throw(
+        DimensionMismatch("CasADi object has size $(size(x)), array has size $(size(y))")
+    )
+    return DM(Array{Float64}(y))
+end
+
+function +(x::C, y::AbstractVecOrMat{<:Real}) where {C <: CasadiSymbolicObject}
+    return C(casadi.plus(x, _same_size_dm(x, y)))
+end
+function +(x::AbstractVecOrMat{<:Real}, y::C) where {C <: CasadiSymbolicObject}
+    return C(casadi.plus(_same_size_dm(y, x), y))
+end
+function -(x::C, y::AbstractVecOrMat{<:Real}) where {C <: CasadiSymbolicObject}
+    return C(casadi.minus(x, _same_size_dm(x, y)))
+end
+function -(x::AbstractVecOrMat{<:Real}, y::C) where {C <: CasadiSymbolicObject}
+    return C(casadi.minus(_same_size_dm(y, x), y))
+end
+
 function *(x::C, y::Real) where {C <: CasadiSymbolicObject}
     v = if size(x, 2) == size(y, 1)
         casadi.mtimes(x, _float_if_irrational(y))

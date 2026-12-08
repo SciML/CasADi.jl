@@ -132,6 +132,53 @@ function test_generic(::Type{T}) where {T <: CasadiSymbolicObject}
         @test to_julia(M[end, end]) ≈ m[end]
     end
 
+    @testset "$(string("Vector index for ", T, "                              "))" begin
+        v = randn(4)
+        V = T(v)
+        m = randn(5, 5)
+        M = T(m)
+
+        @test to_julia(V[[3, 1]]) ≈ v[[3, 1]]
+        @test to_julia(V[[2, 2, 4]]) ≈ v[[2, 2, 4]]
+        @test to_julia(V[1:2:3]) ≈ v[1:2:3]
+        @test to_julia(V[4:-1:1]) ≈ v[4:-1:1]
+        @test to_julia(V[[true, false, true, false]]) ≈ v[[true, false, true, false]]
+        @test size(V[Int[]]) == (0, 1)
+        @test to_julia(M[[7, 2, 25]]) ≈ m[[7, 2, 25]]
+        @test to_julia(M[[4, 1], [5, 2, 3]]) ≈ m[[4, 1], [5, 2, 3]]
+        @test to_julia(M[[4, 1], 2]) ≈ m[[4, 1], 2]
+        @test to_julia(M[3, [5, 1]]) ≈ m[3, [5, 1]]'
+        @test to_julia(M[[2, 5], :]) ≈ m[[2, 5], :]
+        @test_throws BoundsError V[[1, 5]]
+        @test_throws BoundsError V[[0]]
+        @test_throws BoundsError V[[true, false]]
+        @test_throws BoundsError M[[6], [1]]
+
+        S = T("S", 4)
+        s = randn(4)
+        @test to_julia(substitute(S[[3, 1]], S, T(s))) ≈ s[[3, 1]]
+
+        V[[4, 2]] = 1.0
+        v[[4, 2]] .= 1.0
+        @test to_julia(V) ≈ v
+        V[[3, 1]] = T([2.0, 3.0])
+        v[[3, 1]] = [2.0, 3.0]
+        @test to_julia(V) ≈ v
+        V[[false, true, true, false]] = 4.0
+        v[[false, true, true, false]] .= 4.0
+        @test to_julia(V) ≈ v
+        M[[9, 3]] = 5.0
+        m[[9, 3]] .= 5.0
+        @test to_julia(M) ≈ m
+        M[[5, 2], [4, 1]] = 6.0
+        m[[5, 2], [4, 1]] .= 6.0
+        @test to_julia(M) ≈ m
+        M[[1, 3], 5] = 7.0
+        m[[1, 3], 5] .= 7.0
+        @test to_julia(M) ≈ m
+        @test_throws BoundsError V[[5]] = 1.0
+    end
+
     @testset "$(string("One, zero, ones, zeros for ", T, "                    "))" begin
         @test to_julia(one(T)) == 1.0
         @test to_julia(one(T("x", 5, 5))) == one(zeros(5, 5))
