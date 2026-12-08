@@ -9,6 +9,10 @@ Julia `Bool`. Subtypes such as [`SX`](@ref), [`MX`](@ref), and [`DM`](@ref) hold
 the underlying Python CasADi object and participate in Julia arithmetic by
 forwarding operations to CasADi.
 
+`+` and `-` accept a Julia vector or matrix of reals of the same size and return a
+CasADi object. Indexing accepts integers, integer vectors and ranges, logical
+masks, and `:`.
+
 # Interface
 
 Packages extending this interface must provide a wrapper type `T` with an `x`
