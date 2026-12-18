@@ -1,7 +1,7 @@
 module CasADi
 
 import PythonCall
-using PythonCall: Py, PyDict, pyconvert, pygetitem, pyimport, pyrowlist,
+using PythonCall: Py, PyDict, pyconvert, pygetitem, pyimport, pylist, pyrowlist,
     pystr,
     pysetitem
 
