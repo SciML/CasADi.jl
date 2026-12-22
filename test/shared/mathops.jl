@@ -18,6 +18,26 @@ function test_mathops(::Type{T}) where {T <: CasadiSymbolicObject}
         @test to_julia(T(x) \ T(y)) ≈ x \ y
     end
 
+    @testset "$(string("Addition with Julia arrays for ", T, "                "))" begin
+        v = rand(3)
+        w = rand(3)
+        A = rand(2, 3)
+        B = rand(2, 3)
+
+        for (x, y) in ((v, w), (A, B), (v, 1:3), (v, view([w; w], 2:4)), (v, [π, ℯ, π]))
+            @test T(x) + y isa T
+            @test to_julia(T(x) + y) ≈ x + y
+            @test to_julia(y + T(x)) ≈ y + x
+            @test to_julia(T(x) - y) ≈ x - y
+            @test to_julia(y - T(x)) ≈ y - x
+        end
+
+        @test_throws DimensionMismatch T(v) + [1.0, 2.0]
+        @test_throws DimensionMismatch [1.0, 2.0] - T(v)
+        @test_throws DimensionMismatch T(v) + [1.0 2.0 3.0]
+        @test_throws DimensionMismatch T(1.0) + v
+    end
+
     @testset "$(string("Comparisons for ", T, "                               "))" begin
         x = randn()
         y = x + rand()

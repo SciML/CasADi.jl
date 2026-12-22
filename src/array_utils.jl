@@ -4,8 +4,15 @@ function Base.getindex(x::T, j::Int) where {T <: CasadiSymbolicObject}
     return T(pygetitem(x.x, j - 1))
 end
 
-function Base.getindex(x::T, j::Union{UnitRange{Int}, Colon}) where {T <: CasadiSymbolicObject}
-    return T(pygetitem(x.x, (1:length(x))[j] .- 1))
+const _VectorIndex = Union{AbstractVector{<:Integer}, Colon}
+
+# 0-based Python list for a 1-based Julia index. Indexing `1:n` gives Julia's
+# bounds checking and logical-mask semantics.
+_pyindex(n::Int, j::Int) = _pyindex(n, j:j)
+_pyindex(n::Int, j::_VectorIndex) = pylist((1:n)[j] .- 1)
+
+function Base.getindex(x::T, j::_VectorIndex) where {T <: CasadiSymbolicObject}
+    return T(pygetitem(x.x, _pyindex(length(x), j)))
 end
 
 # Optimized 2D Int indexing
@@ -14,42 +21,28 @@ function Base.getindex(x::T, j1::Int, j2::Int) where {T <: CasadiSymbolicObject}
 end
 
 function Base.getindex(
-        x::T, j1::Union{Int, UnitRange{Int}, Colon},
-        j2::Union{Int, UnitRange{Int}, Colon}
+        x::T, j1::Union{Int, _VectorIndex}, j2::Union{Int, _VectorIndex}
     ) where {T <: CasadiSymbolicObject}
     (m, n) = size(x)
-    return T(
-        pygetitem(
-            x.x, (
-                (1:m)[j1 isa Int ? (j1:j1) : j1] .- 1, (1:n)[j2 isa Int ? (j2:j2) : j2] .- 1,
-            )
-        )
-    )
+    return T(pygetitem(x.x, (_pyindex(m, j1), _pyindex(n, j2))))
 end
 
 function Base.setindex!(
-        x::CasadiSymbolicObject, v::Union{Number, CasadiSymbolicObject}, j::Union{
-            Int, UnitRange{Int}, Colon,
-        }
+        x::CasadiSymbolicObject, v::Union{Number, CasadiSymbolicObject},
+        j::Union{Int, _VectorIndex}
     )
-    pysetitem(x.x, (1:length(x))[j isa Int ? (j:j) : j] .- 1, v)
+    pysetitem(x.x, _pyindex(length(x), j), v)
     return x
 end
 
 function Base.setindex!(
         x::CasadiSymbolicObject,
         v::Union{Number, CasadiSymbolicObject},
-        j1::Union{Int, UnitRange{Int}, Colon},
-        j2::Union{Int, UnitRange{Int}, Colon}
+        j1::Union{Int, _VectorIndex},
+        j2::Union{Int, _VectorIndex}
     )
     (m, n) = size(x)
-    J1 = j1 isa Int ? (j1:j1) : j1
-    J2 = j2 isa Int ? (j2:j2) : j2
-    pysetitem(
-        x.x, (
-            (1:m)[j1 isa Int ? (j1:j1) : j1] .- 1, (1:n)[j2 isa Int ? (j2:j2) : j2] .- 1,
-        ), v
-    )
+    pysetitem(x.x, (_pyindex(m, j1), _pyindex(n, j2)), v)
     return x
 end
 
